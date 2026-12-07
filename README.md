@@ -50,15 +50,11 @@ the pad on the newer firmware is the one that failed.
 
 ## Try it
 
-On the machine with the adapter, paste this into Claude Code:
+On the machine with the adapter, install the driver from `src/xone` as
+[src/xone/README.md](src/xone/README.md) says, and load `xone_dongle` with the option `channel=36`.
 
-```text
-clone github.com/TaitoUnited/xone, install the xone driver from its src/xone folder as
-src/xone/README.md says, and load xone_dongle with the option channel=36
-```
-
-A machine without Claude Code, such as the office Steam Machine in Gaming Mode, gets the fix from a
-USB stick, as [src/stick/README.md](src/stick/README.md) describes.
+A machine in SteamOS's Gaming Mode, such as the office Steam Machine, gets the fix from a USB stick,
+as [src/stick/README.md](src/stick/README.md) describes.
 
 ## The C changes
 

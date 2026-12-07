@@ -3,12 +3,8 @@
 The office Steam Machine has no Claude Code: it runs SteamOS in Gaming Mode, so a USB stick named
 `SHARE` carries the work there and back. The scripts it carries are in [`commands/`](commands).
 
-1. On the computer with Claude Code, paste this into Claude Code:
-
-   ```text
-   clone github.com/TaitoUnited/xone and copy its src/stick/commands folder to the usb stick named
-   SHARE as commands
-   ```
+1. On another computer, copy this repository's [`commands`](commands) folder to the USB stick
+   named `SHARE`, keeping its name.
 
 2. Plug the stick into the Steam Machine and switch it to Desktop Mode. The xone install asks for
    the password of the deck user; if it has none yet, set one in Konsole:
