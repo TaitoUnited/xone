@@ -175,10 +175,10 @@ struct xone_mt76 {
 ```
 
 The `trigger_rumble` file is `trigger_rumble_store` in
-[`src/xone/driver/gamepad.c`](src/xone/driver/gamepad.c), from gta-iv-ps3-ds5-mod's
-[trigger-rumble.patch](https://github.com/zululima/gta-iv-ps3-ds5-mod/blob/main/src/xone/trigger-rumble.patch):
-writing `<left> <right>`, each 0 to 100, holds the trigger motors at that strength until the next
-write.
+[`src/xone/driver/gamepad.c`](src/xone/driver/gamepad.c), made for
+[gta-iv-ps3-ds5-mod](https://github.com/zululima/gta-iv-ps3-ds5-mod), whose helper buzzes RT through
+it and which points here for its Xbox driver: writing `<left> <right>`, each 0 to 100, holds the
+trigger motors at that strength until the next write.
 
 ## License
 
