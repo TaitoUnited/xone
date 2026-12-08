@@ -1,0 +1,30 @@
+# xone from this repository for Arch Linux and derivatives such as CachyOS: the adapter slot fixes,
+# the channel option and the trigger_rumble file. DKMS builds it for every kernel with headers.
+
+pkgname=xone-taito-dkms
+pkgver=0.5.8
+pkgrel=1
+pkgdesc='Linux driver for Xbox One and Series pads, with adapter slot fixes and trigger_rumble'
+url='https://github.com/TaitoUnited/xone'
+license=('GPL-2.0-or-later')
+arch=('any')
+depends=('dkms' 'xone-dongle-firmware')
+makedepends=('git')
+provides=('xone-dkms=0.5.8')
+conflicts=('xone-dkms' 'xone-dkms-git')
+source=('repo::git+https://github.com/TaitoUnited/xone.git')
+sha256sums=('SKIP')
+
+pkgver() {
+  printf '0.5.8.r%s.g%s' "$(git -C repo rev-list --count HEAD)" "$(git -C repo rev-parse --short HEAD)"
+}
+
+package() {
+  local src="$pkgdir/usr/src/xone-0.5.8"
+  install -dm755 "$src"
+  cp -a repo/src/xone/* "$src/"
+  find "$src" -type f \( -name dkms.conf -o -name '*.c' \) -exec sed -i 's/#VERSION#/0.5.8/' {} +
+  install -Dm644 repo/src/xone/install/modprobe.conf "$pkgdir/usr/lib/modprobe.d/xone-blacklist.conf"
+  install -Dm644 repo/src/xone/install/60-xone-trigger-rumble.rules \
+    "$pkgdir/usr/lib/udev/rules.d/60-xone-trigger-rumble.rules"
+}

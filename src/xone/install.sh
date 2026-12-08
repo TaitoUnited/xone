@@ -55,6 +55,9 @@ fi
 if dkms install -m xone -v "$version" --force; then
     # The blacklist should be placed in /usr/local/lib/modprobe.d for kmod 29+
     install -D -m 644 install/modprobe.conf /etc/modprobe.d/xone-blacklist.conf
+    # Lets a program running as the user write a pad's trigger_rumble file
+    install -D -m 644 install/60-xone-trigger-rumble.rules /etc/udev/rules.d/60-xone-trigger-rumble.rules
+    udevadm control --reload || true
 
     # Avoid conflicts between xpad and xone
     if lsmod | grep -q '^xpad'; then

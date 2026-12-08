@@ -11,7 +11,10 @@ maintained. This copy:
 - frees adapter slots the driver no longer holds and gives a rejoining pad a fresh one;
 - adds the option `channel=` to pick the adapter's channel, such as 36 in place of 2.4 GHz
   channel 1;
-- logs each certificate chunk it acknowledges.
+- logs each certificate chunk it acknowledges;
+- gives each pad, wired or wireless, a `trigger_rumble` file that sets its two impulse trigger
+  motors, which Linux's rumble interface has no channel for, as
+  [gta-iv-ps3-ds5-mod](https://github.com/zululima/gta-iv-ps3-ds5-mod) uses for RT's buzz.
 
 It started at the Taito United Oy office, which plays Super Smash Bros. Melee on a Steam Machine
 with four Xbox One controllers on an Xbox Wireless Adapter. One pad, a Model 1708 on controller
@@ -55,6 +58,14 @@ On the machine with the adapter, install the driver from `src/xone` as
 
 A machine in SteamOS's Gaming Mode, such as the office Steam Machine, gets the fix from a USB stick,
 as [src/stick/README.md](src/stick/README.md) describes.
+
+On Arch Linux or CachyOS, the package in [`src/arch`](src/arch) builds this repository's driver
+with DKMS for every kernel that has its headers. Like xone's own install it turns xpad off, and it
+makes each pad's `trigger_rumble` file writable for programs that run as the user:
+
+```bash
+git clone https://github.com/TaitoUnited/xone.git && cd xone/src/arch && makepkg -si
+```
 
 ## The C changes
 
@@ -162,6 +173,12 @@ struct xone_mt76 {
 	bool channel_fixed;
 };
 ```
+
+The `trigger_rumble` file is `trigger_rumble_store` in
+[`src/xone/driver/gamepad.c`](src/xone/driver/gamepad.c), from gta-iv-ps3-ds5-mod's
+[trigger-rumble.patch](https://github.com/zululima/gta-iv-ps3-ds5-mod/blob/main/src/xone/trigger-rumble.patch):
+writing `<left> <right>`, each 0 to 100, holds the trigger motors at that strength until the next
+write.
 
 ## License
 

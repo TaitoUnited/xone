@@ -69,7 +69,8 @@ built() { dkms status 2>/dev/null | grep -q "^$1.*installed"; }
 
 # The Steam Machine patch for xone 0.5.8: the adapter frees slots that xone
 # holds no pad in, a pad asking to join from a dead slot gets a new one, the
-# channel option, and a debug line for each acknowledged chunk.
+# channel option, a debug line for each acknowledged chunk, and a
+# trigger_rumble file on each pad that sets its impulse trigger motors.
 steambox_patch() {
   cat <<'PATCH'
 diff --git a/bus/protocol.c b/bus/protocol.c
@@ -247,6 +248,68 @@ index 933a64e..cac4a84 100644
  };
  
  struct sk_buff *xone_mt76_alloc_message(int len, gfp_t gfp);
+--- a/driver/gamepad.c
++++ b/driver/gamepad.c
+@@ -194,6 +194,42 @@
+ 	return 0;
+ }
+ 
++/*
++ * The impulse trigger motors, which FF_RUMBLE has no channel for: writing
++ * "<left> <right>", each 0 to 100, holds them at that strength until the
++ * next write.
++ */
++static ssize_t trigger_rumble_store(struct device *dev,
++				    struct device_attribute *attr,
++				    const char *buf, size_t count)
++{
++	struct gip_gamepad *gamepad = dev_get_drvdata(dev);
++	struct gip_gamepad_rumble *rumble;
++	unsigned int left, right;
++	unsigned long flags;
++
++	if (!gamepad)
++		return -ENODEV;
++
++	if (sscanf(buf, "%u %u", &left, &right) != 2)
++		return -EINVAL;
++
++	rumble = &gamepad->rumble;
++	spin_lock_irqsave(&rumble->lock, flags);
++
++	rumble->pkt.left_trigger = min_t(unsigned int, left, GIP_GP_RUMBLE_MAX);
++	rumble->pkt.right_trigger = min_t(unsigned int, right, GIP_GP_RUMBLE_MAX);
++
++	if (!timer_pending(&rumble->timer))
++		mod_timer(&rumble->timer, rumble->last + GIP_GP_RUMBLE_DELAY);
++
++	spin_unlock_irqrestore(&rumble->lock, flags);
++
++	return count;
++}
++
++static DEVICE_ATTR_WO(trigger_rumble);
++
+ static int gip_gamepad_init_rumble(struct gip_gamepad *gamepad)
+ {
+ 	struct gip_gamepad_rumble *rumble = &gamepad->rumble;
+@@ -526,13 +562,15 @@
+ 
+ 	dev_set_drvdata(&client->dev, gamepad);
+ 
+-	return 0;
++	return device_create_file(&client->dev, &dev_attr_trigger_rumble);
+ }
+ 
+ static void gip_gamepad_remove(struct gip_client *client)
+ {
+ 	struct gip_gamepad *gamepad = dev_get_drvdata(&client->dev);
+ 
++	device_remove_file(&client->dev, &dev_attr_trigger_rumble);
++
+ #if LINUX_VERSION_CODE < KERNEL_VERSION(6,15,0)
+ 	del_timer_sync(&gamepad->rumble.timer);
+ #else
 PATCH
 }
 patch_id=$(steambox_patch | cksum | cut -d' ' -f1)
@@ -266,6 +329,8 @@ patch_result() {
 lib="$home/.local/share/steambox"
 units=/etc/systemd/system
 keep=/etc/atomic-update.conf.d/steambox.conf
+rules=/etc/udev/rules.d/60-xone-trigger-rumble.rules
+rule_text='ACTION=="bind", SUBSYSTEM=="xone-gip", DRIVER=="xone-gip-gamepad", RUN+="/usr/bin/chmod 0666 /sys%p/trigger_rumble"'
 sleep_targets="suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target"
 wake_text="[Unit]
 Description=Bring the Xbox Wireless Adapter back after sleep
@@ -291,6 +356,7 @@ WantedBy=multi-user.target"
 keep_text="$keep
 /etc/steambox/**
 /etc/modprobe.d/steambox-xone*.conf
+$rules
 $units/xone-after-update.service
 $units/multi-user.target.wants/xone-after-update.service
 $units/xbox-adapter-wake.service"
@@ -307,6 +373,7 @@ if ! $boot && [ -f "$lib/adapter-wake.sh" ]; then
     file_differs "$lib/adapter-wake.sh" /etc/steambox/adapter-wake.sh ||
     text_differs "$wake_text" "$units/xbox-adapter-wake.service" ||
     text_differs "$boot_text" "$units/xone-after-update.service" ||
+    text_differs "$rule_text" "$rules" ||
     { [ -d "${keep%/*}" ] && text_differs "$keep_text" "$keep"; } ||
     ! systemctl is-enabled --quiet xbox-adapter-wake.service 2>/dev/null ||
     ! systemctl is-enabled --quiet xone-after-update.service 2>/dev/null; then
@@ -319,11 +386,14 @@ install_units() {
     printf '%s\n' "$wake_text" | root tee "$units/xbox-adapter-wake.service" >/dev/null &&
     printf '%s\n' "$boot_text" | root tee "$units/xone-after-update.service" >/dev/null &&
     { [ ! -d "${keep%/*}" ] || printf '%s\n' "$keep_text" | root tee "$keep" >/dev/null; } &&
+    printf '%s\n' "$rule_text" | root tee "$rules" >/dev/null &&
+    root udevadm control --reload &&
     root systemctl daemon-reload &&
     root systemctl enable --quiet xone-after-update.service xbox-adapter-wake.service &&
     echo "Installed what runs without the deck password:" &&
     echo "- after a SteamOS update, the Steam Machine builds xone again by itself;" &&
-    echo "- after sleep, it reconnects the adapter if the adapter stopped answering."
+    echo "- after sleep, it reconnects the adapter if the adapter stopped answering;" &&
+    echo "- programs such as the GTA IV mod's trigger helper can set a pad's trigger motors."
 }
 
 need_fw=false need_xone=false need_noone=false need_tools=false

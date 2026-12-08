@@ -194,6 +194,42 @@ static int gip_gamepad_queue_rumble(struct input_dev *dev, void *data,
 	return 0;
 }
 
+/*
+ * The impulse trigger motors, which FF_RUMBLE has no channel for: writing
+ * "<left> <right>", each 0 to 100, holds them at that strength until the
+ * next write.
+ */
+static ssize_t trigger_rumble_store(struct device *dev,
+				    struct device_attribute *attr,
+				    const char *buf, size_t count)
+{
+	struct gip_gamepad *gamepad = dev_get_drvdata(dev);
+	struct gip_gamepad_rumble *rumble;
+	unsigned int left, right;
+	unsigned long flags;
+
+	if (!gamepad)
+		return -ENODEV;
+
+	if (sscanf(buf, "%u %u", &left, &right) != 2)
+		return -EINVAL;
+
+	rumble = &gamepad->rumble;
+	spin_lock_irqsave(&rumble->lock, flags);
+
+	rumble->pkt.left_trigger = min_t(unsigned int, left, GIP_GP_RUMBLE_MAX);
+	rumble->pkt.right_trigger = min_t(unsigned int, right, GIP_GP_RUMBLE_MAX);
+
+	if (!timer_pending(&rumble->timer))
+		mod_timer(&rumble->timer, rumble->last + GIP_GP_RUMBLE_DELAY);
+
+	spin_unlock_irqrestore(&rumble->lock, flags);
+
+	return count;
+}
+
+static DEVICE_ATTR_WO(trigger_rumble);
+
 static int gip_gamepad_init_rumble(struct gip_gamepad *gamepad)
 {
 	struct gip_gamepad_rumble *rumble = &gamepad->rumble;
@@ -526,12 +562,14 @@ static int gip_gamepad_probe(struct gip_client *client)
 
 	dev_set_drvdata(&client->dev, gamepad);
 
-	return 0;
+	return device_create_file(&client->dev, &dev_attr_trigger_rumble);
 }
 
 static void gip_gamepad_remove(struct gip_client *client)
 {
 	struct gip_gamepad *gamepad = dev_get_drvdata(&client->dev);
+
+	device_remove_file(&client->dev, &dev_attr_trigger_rumble);
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6,15,0)
 	del_timer_sync(&gamepad->rumble.timer);

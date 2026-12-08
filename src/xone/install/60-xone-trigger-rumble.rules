@@ -1,0 +1,1 @@
+ACTION=="bind", SUBSYSTEM=="xone-gip", DRIVER=="xone-gip-gamepad", RUN+="/usr/bin/chmod 0666 /sys%p/trigger_rumble"
