@@ -72,8 +72,9 @@ built() { dkms status 2>/dev/null | grep -q "^$1.*installed"; }
 # The Steam Machine patch for xone 0.5.8: the adapter frees slots that xone
 # holds no pad in, a pad asking to join from a dead slot gets a new one, the
 # channel option, a debug line for each acknowledged chunk, a trigger_rumble
-# file on each pad that sets its impulse trigger motors, and firmware_versions
-# cleared once freed, as in xone 0.6.0.
+# file on each pad that sets its impulse trigger motors, firmware_versions
+# cleared once freed and a headset driver that builds on Linux 7.4, the last two
+# as in xone 0.6.0.
 steambox_patch() {
   cat <<'PATCH'
 diff --git a/bus/bus.c b/bus/bus.c
@@ -325,6 +326,44 @@ index 933a64e..cac4a84 100644
  #if LINUX_VERSION_CODE < KERNEL_VERSION(6,15,0)
  	del_timer_sync(&gamepad->rumble.timer);
  #else
+--- a/driver/headset.c
++++ b/driver/headset.c
+@@ -308,7 +308,7 @@
+ 
+ 	err = snd_pcm_new(card, GIP_HS_NAME, 0, 1, 1, &pcm);
+ 	if (err)
+-		return err;
++		goto err_free_card;
+ 
+ 	strscpy(pcm->name, GIP_HS_NAME, sizeof(pcm->name));
+ 	pcm->private_data = headset;
+@@ -317,7 +317,16 @@
+ 	snd_pcm_set_ops(pcm, SNDRV_PCM_STREAM_CAPTURE, &gip_headset_pcm_ops);
+ 	snd_pcm_set_managed_buffer_all(pcm, SNDRV_DMA_TYPE_VMALLOC, NULL, 0, 0);
+ 
+-	return snd_card_register(card);
++	err = snd_card_register(card);
++	if (err)
++		goto err_free_card;
++
++	return 0;
++
++err_free_card:
++	/* The card is devres-managed, but the client stays bound on failure. */
++	snd_card_free(card);
++	return err;
+ }
+ 
+ static void gip_headset_config(struct work_struct *work)
+@@ -401,7 +410,7 @@
+ 		return;
+ 
+ 	dev_dbg(&client->dev, "%s: init pcm device.\n", __func__);
+-	err = snd_card_free_on_error(&client->dev, gip_headset_init_pcm(headset));
++	err = gip_headset_init_pcm(headset);
+ 	if (err) {
+ 		dev_err(&client->dev, "%s: init PCM failed: %d\n",
+ 			__func__, err);
 PATCH
 }
 patch_id=$(steambox_patch | cksum | cut -d' ' -f1)

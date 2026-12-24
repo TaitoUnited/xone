@@ -11,7 +11,7 @@
 `xpad`, aiming to be compatible with Microsoft's *Game Input Protocol* (GIP).
 
 > [!NOTE]
-> This is Taito United Oy's copy of [dlundqvist/xone](https://github.com/dlundqvist/xone) from before its version 0.6.0, with the changes [the main README](../../README.md) lists. It does not build on Linux 7.4 or later.
+> This is Taito United Oy's copy of [dlundqvist/xone](https://github.com/dlundqvist/xone) from before its version 0.6.0, with the changes [the main README](../../README.md) lists.
 >
 > As of December 2026, [gabrielaguiar96](https://github.com/gabrielaguiar96) helps maintain the original, and [dlundqvist](https://github.com/dlundqvist) remains its owner.
 

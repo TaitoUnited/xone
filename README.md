@@ -48,8 +48,9 @@ From 15 November 2026 that fork's README said that it was no longer actively mai
 [version 0.6.0](https://github.com/dlundqvist/xone/releases/tag/v0.6.0) came out on 23 December 2026.
 It frees the slot of a pad that never starts its handshake
 ([PR 243](https://github.com/dlundqvist/xone/pull/243)) or asks to join again
-([PR 252](https://github.com/dlundqvist/xone/pull/252)), and builds on Linux 7.4, which this copy
-does not. Its release notes say that the older `045e:02e6` adapter was not tested again for it.
+([PR 252](https://github.com/dlundqvist/xone/pull/252)). Its release notes say that the older
+`045e:02e6` adapter was not tested again for it. This copy takes from it the fix for building on
+Linux 7.4 ([PR 236](https://github.com/dlundqvist/xone/pull/236)).
 
 The Arch Wiki's [Gamepad](https://wiki.archlinux.org/title/Gamepad) page, last edited on 7 November
 2026, sends readers to the AUR package
