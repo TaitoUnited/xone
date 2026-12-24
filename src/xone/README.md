@@ -10,10 +10,10 @@
 `xone` is a Linux kernel driver for Xbox One and Xbox Series X|S accessories. It serves as a modern replacement for
 `xpad`, aiming to be compatible with Microsoft's *Game Input Protocol* (GIP).
 
-> [!WARNING]
-> As of July 2026, this project is no longer actively maintained.
+> [!NOTE]
+> This is Taito United Oy's copy of [dlundqvist/xone](https://github.com/dlundqvist/xone) from before its version 0.6.0, with the changes [the main README](../../README.md) lists. It does not build on Linux 7.4 or later.
 >
-> If it is currently working, nothing should change for you. Support for future kernel versions (`> 7.2`) is not guaranteed. Users of rolling release distros (e.g. SteamOS, CachyOS, Arch) are strongly advised to do a full system backup prior to any kernel upgrades. Please contact dlundqvist if you would like to take over this project!
+> As of December 2026, [gabrielaguiar96](https://github.com/gabrielaguiar96) helps maintain the original, and [dlundqvist](https://github.com/dlundqvist) remains its owner.
 
 > [!NOTE]
 > The original project is in maintenance mode, please refer to this one for updates and issues.
@@ -60,7 +60,7 @@ Always update your Xbox devices to the latest firmware version!
     - [x] Mad Catz Rock Band 4 Wireless Fender Stratocaster
     - [x] Mad Catz Rock Band 4 Wireless Drum Kit
     - [x] PDP Rock Band 4 Wireless Fender Jaguar
-- [x] Xbox One Chatpad
+- [x] Xbox One Chatpad (off until you delete the `xone_gip_chatpad` line in `install/modprobe.conf`)
 - [ ] Third party racing wheels (Thrustmaster, Logitech, etc.)
 
 ## Releases

@@ -3,10 +3,10 @@
 </p>
 
 [xone](https://github.com/dlundqvist/xone) is the Linux driver for Xbox One and Xbox Series X|S
-pads on the Xbox Wireless Adapter. When a pad fails its security handshake, xone can leave the pad's
-slot on the adapter stuck, so the pad cannot join again
-([issue 210](https://github.com/dlundqvist/xone/issues/210)), and upstream is no longer
-maintained. This copy:
+pads on the Xbox Wireless Adapter. When a pad fails its security handshake, xone before version 0.6.0
+can leave the pad's slot on the adapter stuck, so the pad cannot join again
+([issue 210](https://github.com/dlundqvist/xone/issues/210)). This copy is of the code before that
+version, and:
 
 - frees adapter slots the driver no longer holds and gives a rejoining pad a fresh one;
 - adds the option `channel=` to pick the adapter's channel, such as 36 in place of 2.4 GHz
@@ -14,7 +14,9 @@ maintained. This copy:
 - logs each certificate chunk it acknowledges;
 - gives each pad, wired or wireless, a `trigger_rumble` file that sets its two impulse trigger
   motors, which Linux's rumble interface has no channel for, as
-  [gta-iv-ps3-ds5-mod](https://github.com/zululima/gta-iv-ps3-ds5-mod) uses for RT's buzz.
+  [gta-iv-ps3-ds5-mod](https://github.com/zululima/gta-iv-ps3-ds5-mod) uses for RT's buzz;
+- leaves off the driver of the Xbox One Chatpad, the keyboard that clips onto a pad, with the
+  `blacklist xone_gip_chatpad` line in [`modprobe.conf`](src/xone/install/modprobe.conf).
 
 It started at the Taito United Oy office, which plays Super Smash Bros. Melee on a Steam Machine
 with four Xbox One controllers on an Xbox Wireless Adapter. One pad, a Model 1708 on controller
@@ -31,25 +33,29 @@ Xbox One S ([Wikipedia](https://en.wikipedia.org/wiki/Xbox_Wireless_Controller))
 ([24 Rows](https://24rows.com/xbox-controller-firmware-5-23-6-0-microsoft-fixes-major-issues-from-previous-update/)),
 it sends 122-byte chunks, and on 19 November 2026 its certificate stopped arriving partway in 15 of
 17 tries. The same model on firmware 3.1.1221.0 sends 58-byte chunks and got through.
-[Issue 210](https://github.com/dlundqvist/xone/issues/210), open since July 2026 with no reply,
-describes a failed handshake leaving a slot stuck, on an Elite Series 2 with firmware 5.22.16.0.
+[Issue 210](https://github.com/dlundqvist/xone/issues/210), opened in July 2026 and closed with a
+fix on 6 December 2026, describes a failed handshake leaving a slot stuck, on an Elite Series 2 with
+firmware 5.22.16.0.
 
-## Why upstream has no fix
+## Where upstream stands
 
 xone's author, Severin von Wnuck-Lipinski, put it in maintenance mode on 21 December 2025 and pointed
 to the fork dlundqvist/xone
 ([commit](https://github.com/medusalix/xone/commit/3484f603484782dd7551c64e5a33fc602b127051)).
-That fork's README has said since 15 November 2026 that it is no longer actively maintained as of
-July 2026, and asks for someone to take it over ([README](https://github.com/dlundqvist/xone)).
-Neither README gives a reason. Tomasz Pakuła, who merged the fork's last code changes in March 2026,
-wrote in its [PR 234](https://github.com/dlundqvist/xone/pull/234) that they are no longer a
-maintainer and have no Xbox hardware left to test with.
+From 15 November 2026 that fork's README said that it was no longer actively maintained as of July
+2026. Since December 2026 it says that gabrielaguiar96 helps maintain it
+([README](https://github.com/dlundqvist/xone)), and
+[version 0.6.0](https://github.com/dlundqvist/xone/releases/tag/v0.6.0) came out on 23 December 2026.
+It frees the slot of a pad that never starts its handshake
+([PR 243](https://github.com/dlundqvist/xone/pull/243)) or asks to join again
+([PR 252](https://github.com/dlundqvist/xone/pull/252)), and builds on Linux 7.4, which this copy
+does not. Its release notes say that the older `045e:02e6` adapter was not tested again for it.
 
-The Arch Wiki predates that notice. Its [Gamepad](https://wiki.archlinux.org/title/Gamepad) page,
-last edited on 7 November 2026, still says the dlundqvist fork maintains xone's bugfixes and sends
-readers to the AUR package [xone-dkms](https://aur.archlinux.org/packages/xone-dkms), which builds
-that fork's v0.5.8. It also tells readers to update a pad's firmware when it performs poorly; here
-the pad on the newer firmware is the one that failed.
+The Arch Wiki's [Gamepad](https://wiki.archlinux.org/title/Gamepad) page, last edited on 7 November
+2026, sends readers to the AUR package
+[xone-dkms](https://aur.archlinux.org/packages/xone-dkms), which built version 0.5.8 on 24 December
+2026. It also tells readers to update a pad's firmware when it performs poorly; here the pad on the
+newer firmware is the one that failed.
 
 ## Try it
 

@@ -8,6 +8,8 @@
 # - xone-after-update.service runs a root copy of this script with --boot at
 #   each start, which builds xone again when a SteamOS update removed it;
 # - xbox-adapter-wake.service runs adapter-wake.sh after each wake;
+# - /etc/modprobe.d/steambox-xone-chatpad.conf keeps the driver of the
+#   Chatpad, the keyboard that clips onto a pad, from loading;
 # - /etc/atomic-update.conf.d/steambox.conf lists these files, since SteamOS
 #   3.6 and later keep only listed changes to /etc through an update.
 # xone gets the Steam Machine patch in steambox_patch below. When it no longer
@@ -69,10 +71,23 @@ built() { dkms status 2>/dev/null | grep -q "^$1.*installed"; }
 
 # The Steam Machine patch for xone 0.5.8: the adapter frees slots that xone
 # holds no pad in, a pad asking to join from a dead slot gets a new one, the
-# channel option, a debug line for each acknowledged chunk, and a
-# trigger_rumble file on each pad that sets its impulse trigger motors.
+# channel option, a debug line for each acknowledged chunk, a trigger_rumble
+# file on each pad that sets its impulse trigger motors, and firmware_versions
+# cleared once freed, as in xone 0.6.0.
 steambox_patch() {
   cat <<'PATCH'
+diff --git a/bus/bus.c b/bus/bus.c
+index 8baa71e..0449ffb 100644
+--- a/bus/bus.c
++++ b/bus/bus.c
+@@ -308,6 +308,7 @@ void gip_free_client_info(struct gip_client *client)
+ 	kfree(client->hid_descriptor);
+ 
+ 	client->client_commands = NULL;
++	client->firmware_versions = NULL;
+ 	client->audio_formats = NULL;
+ 	client->capabilities_out = NULL;
+ 	client->capabilities_in = NULL;
 diff --git a/bus/protocol.c b/bus/protocol.c
 index 9152be5..2300f5c 100644
 --- a/bus/protocol.c
@@ -331,6 +346,8 @@ units=/etc/systemd/system
 keep=/etc/atomic-update.conf.d/steambox.conf
 rules=/etc/udev/rules.d/60-xone-trigger-rumble.rules
 rule_text='ACTION=="bind", SUBSYSTEM=="xone-gip", DRIVER=="xone-gip-gamepad", RUN+="/usr/bin/chmod 0666 /sys%p/trigger_rumble"'
+chatpad=/etc/modprobe.d/steambox-xone-chatpad.conf
+chatpad_text="blacklist xone_gip_chatpad"
 sleep_targets="suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target"
 wake_text="[Unit]
 Description=Bring the Xbox Wireless Adapter back after sleep
@@ -374,6 +391,7 @@ if ! $boot && [ -f "$lib/adapter-wake.sh" ]; then
     text_differs "$wake_text" "$units/xbox-adapter-wake.service" ||
     text_differs "$boot_text" "$units/xone-after-update.service" ||
     text_differs "$rule_text" "$rules" ||
+    text_differs "$chatpad_text" "$chatpad" ||
     { [ -d "${keep%/*}" ] && text_differs "$keep_text" "$keep"; } ||
     ! systemctl is-enabled --quiet xbox-adapter-wake.service 2>/dev/null ||
     ! systemctl is-enabled --quiet xone-after-update.service 2>/dev/null; then
@@ -387,13 +405,15 @@ install_units() {
     printf '%s\n' "$boot_text" | root tee "$units/xone-after-update.service" >/dev/null &&
     { [ ! -d "${keep%/*}" ] || printf '%s\n' "$keep_text" | root tee "$keep" >/dev/null; } &&
     printf '%s\n' "$rule_text" | root tee "$rules" >/dev/null &&
+    printf '%s\n' "$chatpad_text" | root tee "$chatpad" >/dev/null &&
     root udevadm control --reload &&
     root systemctl daemon-reload &&
     root systemctl enable --quiet xone-after-update.service xbox-adapter-wake.service &&
     echo "Installed what runs without the deck password:" &&
     echo "- after a SteamOS update, the Steam Machine builds xone again by itself;" &&
     echo "- after sleep, it reconnects the adapter if the adapter stopped answering;" &&
-    echo "- programs such as the GTA IV mod's trigger helper can set a pad's trigger motors."
+    echo "- programs such as the GTA IV mod's trigger helper can set a pad's trigger motors;" &&
+    echo "- the Chatpad, the keyboard that clips onto a pad, stays off."
 }
 
 need_fw=false need_xone=false need_noone=false need_tools=false
