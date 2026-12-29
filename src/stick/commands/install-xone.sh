@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install the xone driver for the Xbox Wireless Adapter on SteamOS, and
-# xpad-noone so Xbox 360 pads keep working once xone turns xpad off.
+# Install the xone driver for the Xbox Wireless Adapter on SteamOS. Linux's own
+# xpad loads after it and keeps the Xbox 360 pads, which xone does not run.
 # Builds the AUR packages as xone's install/steam-deck-install.sh does, but
 # skips the system update while the build tools and the headers for the
 # running kernel are still installed. A SteamOS update removes all of it.
@@ -12,8 +12,8 @@
 #   Chatpad, the keyboard that clips onto a pad, from loading;
 # - /etc/atomic-update.conf.d/steambox.conf lists these files, since SteamOS
 #   3.6 and later keep only listed changes to /etc through an update.
-# xone gets the Steam Machine patch in steambox_patch below. When it no longer
-# fits a new xone, or does not build, xone builds without it.
+# xone is version 0.5.8 with the Steam Machine patch in steambox_patch below.
+# When that does not build, the AUR's newest xone is built without the patch.
 # --no-reboot skips the restart after a build, for a run/ job that restarts
 # xone itself.
 
@@ -74,7 +74,7 @@ built() { dkms status 2>/dev/null | grep -q "^$1.*installed"; }
 # channel option, a debug line for each acknowledged chunk, a trigger_rumble
 # file on each pad that sets its impulse trigger motors, firmware_versions
 # cleared once freed and a headset driver that builds on Linux 7.4, the last two
-# as in xone 0.6.0.
+# as in xone 0.6.0, and xpad loaded after xone, not blocked, as in xone 0.6.2.
 steambox_patch() {
   cat <<'PATCH'
 diff --git a/bus/bus.c b/bus/bus.c
@@ -105,6 +105,15 @@ index 9152be5..2300f5c 100644
  
  	return gip_send_pkt(client, &hdr, &pkt);
  }
+diff --git a/install/modprobe.conf b/install/modprobe.conf
+index 21855c8..6151c31 100644
+--- a/install/modprobe.conf
++++ b/install/modprobe.conf
+@@ -1,2 +1,3 @@
+-blacklist xpad
++# load xone first, so that it gets the controllers that both drivers support
++softdep xpad pre: xone_wired
+ blacklist mt76x2u
 diff --git a/transport/dongle.c b/transport/dongle.c
 index fb5494b..d1a66e1 100644
 --- a/transport/dongle.c
@@ -455,22 +464,19 @@ install_units() {
     echo "- the Chatpad, the keyboard that clips onto a pad, stays off."
 }
 
-need_fw=false need_xone=false need_noone=false need_tools=false
+need_fw=false need_xone=false need_tools=false
 missing xone-dongle-firmware && need_fw=true
 no_module xone_dongle && need_xone=true
 if ! $need_xone && ! patch_tried; then
   echo "xone runs without the Steam Machine patch, so it is built again with it."
   need_xone=true
 fi
-no_module xpad_noone && need_noone=true
 if missing base-devel dkms git linux-api-headers "$kernel_pkg-headers" ||
   [ ! -d "/usr/lib/modules/$kernel/build" ]; then
   need_tools=true
 fi
-# At start only xone counts: a failed xpad-noone build would repeat each time.
-$boot && need_noone=false
 
-if ! $need_fw && ! $need_xone && ! $need_noone; then
+if ! $need_fw && ! $need_xone; then
   if $boot; then
     echo "xone is installed for kernel $kernel."
     exit 0
@@ -483,7 +489,7 @@ if ! $need_fw && ! $need_xone && ! $need_noone; then
     }
     echo
   fi
-  echo "xone and xpad-noone are already installed for this kernel ($kernel)."
+  echo "xone is already installed for this kernel ($kernel)."
   echo "Steam Machine patch for xone: $(patch_result)."
   echo "If a pad does not connect, unplug the adapter, wait 5 seconds and plug"
   echo "it back in."
@@ -542,23 +548,22 @@ fi
 
 build=$(as_user mktemp -d "$home/xone-build.XXXXXX") || fail "no build folder."
 aur="https://aur.archlinux.org/cgit/aur.git/plain"
+# The AUR commit that builds xone 0.5.8, which the Steam Machine patch is for.
+xone_commit=130e1c4a2a6cc9f327a69ce20ccc829d118718c6
 
-# $1 is the AUR package, the rest are files its PKGBUILD needs beside it.
+# $1 is the AUR package, with &id=<commit> for an older version of it.
 fetch_pkg() {
   as_user bash -c '
-    build=$1 pkg=$2 aur=$3
-    shift 3
+    build=$1 ref=$2 pkg=${2%%&*} aur=$3
     rm -rf "$build/$pkg" && mkdir "$build/$pkg" && cd "$build/$pkg" || exit 1
-    for file in PKGBUILD "$@"; do
-      curl -fsSL --retry 4 -o "$file" "$aur/$file?h=$pkg" || exit 1
-    done' _ "$build" "$1" "$aur" "${@:2}"
+    curl -fsSL --retry 4 -o PKGBUILD "$aur/PKGBUILD?h=$ref"' _ "$build" "$1" "$aur"
 }
 # makepkg refuses root, so at start it runs as the user.
 make_pkg() { as_user bash -c 'cd "$1" && makepkg -Ccf --noconfirm' _ "$build/$1"; }
-build_pkg() { fetch_pkg "$@" && make_pkg "$1"; }
+build_pkg() { fetch_pkg "$1" && make_pkg "$1"; }
 
-# $1 is apply, or skip to build xone as the AUR has it. The PKGBUILD gets a
-# prepare() that applies the patch and notes how that went.
+# $1 is apply, or skip to build the AUR's newest xone as it is. The PKGBUILD
+# gets a prepare() that applies the patch and notes how that went.
 add_patch() {
   local dir="$build/xone-dkms"
   if grep -q '^prepare()' "$dir/PKGBUILD" || ! grep -q '^sha256sums=' "$dir/PKGBUILD"; then
@@ -573,7 +578,7 @@ sha256sums+=(SKIP)
 prepare() {
   cd "\$srcdir/\$_pkgsrc" || return 1
   if [ $1 != apply ]; then
-    echo "left out, as xone did not build with it" >steambox-patch
+    echo "left out, as xone 0.5.8 did not build with it" >steambox-patch
   elif git apply --check ../steambox-xone.patch; then
     git apply ../steambox-xone.patch && echo "applied" >steambox-patch
   else
@@ -586,14 +591,14 @@ EOF
 # pacman's DKMS hook keeps a module already built for this xone version, so
 # the module is built again here.
 build_xone() {
-  fetch_pkg xone-dkms && add_patch "$1" && make_pkg xone-dkms &&
+  local ref=xone-dkms
+  [ "$1" != apply ] || ref+="&id=$xone_commit"
+  fetch_pkg "$ref" && add_patch "$1" && make_pkg xone-dkms &&
     root pacman -U --noconfirm "$build"/xone-dkms/xone-dkms-[0-9]*.pkg.tar.* &&
     { root dkms remove "xone/$(xone_version)" -k "$kernel" >/dev/null 2>&1 || true; } &&
     root dkms install "xone/$(xone_version)" -k "$kernel" &&
     built xone
 }
-
-changed=false
 
 # xone-dkms depends on the firmware package, so that one goes in first.
 if $need_fw; then
@@ -601,12 +606,11 @@ if $need_fw; then
   root pacman -U --noconfirm --asdeps \
     "$build"/xone-dongle-firmware/xone-dongle-firmware-[0-9]*.pkg.tar.* ||
     fail "installing the adapter firmware failed."
-  changed=true
 fi
 
 if $need_xone; then
   if ! build_xone apply; then
-    echo "xone did not build with the Steam Machine patch, so it is built without it."
+    echo "xone 0.5.8 did not build, so the AUR's newest xone is built without the Steam Machine patch."
     build_xone skip || fail "building xone failed."
   fi
   if ! built xone; then
@@ -616,20 +620,8 @@ if $need_xone; then
   fi
   root mkdir -p "${patch_mark%/*}" && patch_key | root tee "$patch_mark" >/dev/null
   echo "Steam Machine patch for xone: $(patch_result)."
-  changed=true
-fi
-
-noone_ok=true
-if $need_noone; then
-  if build_pkg xpad-noone-git modprobe.conf &&
-    root pacman -U --noconfirm \
-      "$build"/xpad-noone-git/xpad-noone-git-r*.pkg.tar.* &&
-    built xpad-noone; then
-    changed=true
-  else
-    noone_ok=false
-    missing xpad-noone-git || root pacman -R --noconfirm xpad-noone-git
-  fi
+  # An earlier run's driver for the Xbox 360 pads, which blocks xpad.
+  missing xpad-noone-git || root pacman -R --noconfirm xpad-noone-git
 fi
 
 $need_fw && root pacman -Rns --noconfirm w3m html-xml-utils
@@ -638,11 +630,6 @@ if $need_units && ! install_units; then
 fi
 cd "$home" && rm -rf -- "$build"
 root steamos-readonly enable
-
-if ! $changed; then
-  echo "Stopped: nothing new was installed."
-  exit 1
-fi
 
 if $boot; then
   # Loading the modules now spares a restart in the middle of a game.
@@ -663,7 +650,7 @@ if $boot; then
   modprobe -r xpad 2>/dev/null
   modprobe -r mt76x2u 2>/dev/null
   modprobe xone_dongle
-  ! $noone_ok || modprobe xpad_noone
+  modprobe xpad
   state=absent
   for _ in $(seq 30); do
     state=$(adapter_state)
@@ -682,10 +669,6 @@ if $boot; then
 fi
 
 echo
-if ! $noone_ok; then
-  echo "Warning: xpad-noone did not build, see above. While xone is installed,"
-  echo "Xbox 360 pads and the Xbox 360 receiver do not work; Xbox One pads do."
-fi
 if ! $reboot; then
   echo "xone is installed. It runs once xone restarts."
   exit 0

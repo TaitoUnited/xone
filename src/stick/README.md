@@ -29,11 +29,14 @@ The office Steam Machine has no Claude Code: it runs SteamOS in Gaming Mode, so 
 5. In Gaming Mode, start **Fix Xbox controllers** from the library. It runs in Konsole: with the
    stick in, it takes the newer scripts from `commands/` and runs each job that Claude Code put in
    `run/` once, moving it to `run/done/` with its output. It then reports the pads that dropped,
-   builds xone with the patch in `install-xone.sh` again after a SteamOS update, checks the adapter
-   and closes by itself. When it needs the deck password, Steam's on-screen keyboard opens, so a pad
-   can type it. It also installs `adapter-wake.sh`, which runs after each wake from sleep: it
-   reconnects an adapter that stopped answering, and restarts xone when the adapter lost power in
-   sleep, since the adapter then came back unable to hear any pad until xone restarted.
+   builds xone 0.5.8 with the patch in `install-xone.sh` again after a SteamOS update, checks the
+   adapter and closes by itself. The patch does not fit xone 0.6.2, which the AUR has since
+   27 December 2026, so the script takes the AUR's build of 0.5.8 and turns to the newest xone,
+   without the patch, only when that does not build. When it needs the deck password, Steam's
+   on-screen keyboard opens, so a pad can type it. It also installs `adapter-wake.sh`, which runs
+   after each wake from sleep: it reconnects an adapter that stopped answering, and restarts xone
+   when the adapter lost power in sleep, since the adapter then came back unable to hear any pad
+   until xone restarted.
 6. While the stick is in, each run copies its reports, the week's logs, its own window text and
    the kernel log of the last day to `steambox-info/` on the stick, also when the stick goes in
    while the window waits. The stick then goes back to the computer with Claude Code to be read.

@@ -67,8 +67,8 @@ A machine in SteamOS's Gaming Mode, such as the office Steam Machine, gets the f
 as [src/stick/README.md](src/stick/README.md) describes.
 
 On Arch Linux or CachyOS, the package in [`src/arch`](src/arch) builds this repository's driver
-with DKMS for every kernel that has its headers. Like xone's own install it turns xpad off, and it
-makes each pad's `trigger_rumble` file writable for programs that run as the user:
+with DKMS for every kernel that has its headers. It loads xone before xpad, which keeps the Xbox
+360 pads, and it makes each pad's `trigger_rumble` file writable for programs that run as the user:
 
 ```bash
 git clone https://github.com/TaitoUnited/xone.git && cd xone/src/arch && makepkg -si

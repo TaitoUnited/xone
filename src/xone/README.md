@@ -26,8 +26,8 @@
 - [x] Wireless devices (with Xbox Wireless Dongle)
 - [ ] Bluetooth devices (check out [`xpadneo`](https://github.com/atar-axis/xpadneo))
 
-Installing `xone` will disable the `xpad` kernel driver. If you are still using Xbox or Xbox 360 peripherals,
-you will have to install [`xpad-noone`](https://github.com/forkymcforkface/xpad-noone) as a replacement for `xpad`.
+If the `xpad` kernel driver is built as a module, installing `xone` makes `xone_wired` load before it, so that `xone`
+handles wired Xbox One and Xbox Series X|S controllers. `xpad` still handles Xbox and Xbox 360 controllers.
 
 ## Important notes
 
@@ -184,13 +184,10 @@ passwd deck
 
 ### Using Xbox 360 controllers with xone
 
-`xone` doesn't support Xbox 360 controllers at all. On top of that, `xone` needs to disable `xpad` driver to work
-properly, which would normally support Xbox 360 controllers. This is due to `xpad` also trying to handle Xbox One
-controllers, which `xone` aims to support.
-
-To fix that, there is a fork of [xpad](https://github.com/paroj/xpad) driver, called [xpad-noone](https://github.com/forkymcforkface/xpad-noone) that
-has disabled support for Xbox One controllers, so it can coexist with `xone` driver. If you're using Xbox 360
-controllers, it is recommended to use it to replace the standard `xpad` driver.
+`xone` doesn't support Xbox 360 controllers at all, the in-tree `xpad` driver handles them. `xpad` also supports wired
+Xbox One controllers, so `xone_wired` has to be loaded before it. `install/modprobe.conf` takes care of that. If `xpad`
+is part of your initramfs, regenerate it after installing `xone`, and make sure that it also includes `xone_wired` and
+the installed modprobe configuration.
 
 ## Wireless pairing
 

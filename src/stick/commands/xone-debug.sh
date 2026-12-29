@@ -103,8 +103,8 @@ else
     "and restarts the Steam Machine."
 fi
 run modinfo xone_dongle
-run modinfo xpad_noone
-run pacman -Q xone-dkms xone-dongle-firmware xpad-noone-git
+run modinfo xpad
+run pacman -Q xone-dkms xone-dongle-firmware
 run dkms status
 run grep -rs . /etc/modprobe.d /usr/lib/modprobe.d
 run ls -la /usr/lib/firmware/xone_dongle_*
